@@ -44,6 +44,8 @@ public class PlayerData {
     public boolean isOnlineAccount;
     public long registeredTime;
     public long lastLoginTime;
+    public boolean hasAcceptedRules;
+    public boolean hasSeenRulesBook;
     private transient String storageKey;
 
     public PlayerData(String username) {
@@ -53,6 +55,8 @@ public class PlayerData {
         this.isOnlineAccount = false;
         this.registeredTime = 0;
         this.lastLoginTime = 0;
+        this.hasAcceptedRules = false;
+        this.hasSeenRulesBook = false;
         this.storageKey = cacheKey(username, false);
     }
 
@@ -241,6 +245,36 @@ public class PlayerData {
         return usernames;
     }
 
+
+    /** Clears the rules acknowledgement for every stored player. */
+    public static synchronized int clearRuleAgreements() {
+        initializeStorage();
+        int cleared = 0;
+        try (Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery("SELECT id, data FROM " + TABLE)) {
+            List<PlayerRow> rows = new ArrayList<>();
+            SecretKeySpec key = SecretKeyManager.currentKey(connection);
+            while (resultSet.next()) {
+                PlayerData data = GSON.fromJson(decrypt(resultSet.getString("data"), key), PlayerData.class);
+                if (data != null && (data.hasAcceptedRules || data.hasSeenRulesBook)) {
+                    data.hasAcceptedRules = false;
+                    data.hasSeenRulesBook = false;
+                    rows.add(new PlayerRow(resultSet.getLong("id"), GSON.toJson(data)));
+                }
+            }
+            try (PreparedStatement update = connection.prepareStatement("UPDATE " + TABLE + " SET data = ? WHERE id = ?")) {
+                for (PlayerRow row : rows) {
+                    update.setString(1, encrypt(row.data(), key));
+                    update.setLong(2, row.id());
+                    update.executeUpdate();
+                    cleared++;
+                }
+            }
+        } catch (Exception e) {
+            HeosLogger.error("Failed to clear rules agreements", e);
+        }
+        return cleared;
+    }
     private static void migrateLegacyDatabaseFile(File dbFile) {
         if (dbFile.exists()) {
             return;
@@ -404,5 +438,8 @@ public class PlayerData {
     }
 
     private record LegacyEncryptedRow(long id, String plainText) {
+    }
+
+    private record PlayerRow(long id, String data) {
     }
 }

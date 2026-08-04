@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Heos configuration.
@@ -30,6 +31,38 @@ public class HeosConfig {
     private static final String LEGACY_JSON_FILE = "heos_config.json";
     private static final String LEGACY_YAML_FILE = "heos_config.yml";
     private static final List<ConfigSection> SECTIONS = createSections();
+    private static final Map<String, String> ENGLISH_CONFIG_COMMENTS = Map.ofEntries(
+            Map.entry("enableAuthentication", "Enable login/registration authentication. When disabled, players do not need /login or /register."),
+            Map.entry("language", "Server message language. auto uses the server system language; zh_cn or en_us forces a language. Player messages prefer each player's client language."),
+            Map.entry("allowOfflinePlayers", "Allow offline-mode players on an online-mode server."),
+            Map.entry("allowMoreOfflineUsernameCharacters", "Allow offline player names to use +, -, and period (.). Mojang-format names always use online authentication, so an offline name must contain a non-Mojang character."),
+            Map.entry("allowUnicodeOfflineUsernameCharacters", "Allow offline player names to use Unicode letters and numbers. This also permits +, -, and ."),
+            Map.entry("loginTimeout", "Time limit, in seconds, for a player to complete login or registration."),
+            Map.entry("loginReminderSeconds", "Interval, in seconds, between login or registration reminders."),
+            Map.entry("minPasswordLength", "Minimum allowed registration password length."),
+            Map.entry("maxPasswordLength", "Maximum allowed registration password length."),
+            Map.entry("enableRulesBook", "Show the custom rules book when a player joins for the first time."),
+            Map.entry("requireRulesAgreement", "Require players to accept the rules before playing. Only applies when rules.enabled is true."),
+            Map.entry("rulesPages", "Rules book content. Separate pages with | and use \\n for a line break within a page."),
+            Map.entry("updateRules", "Set to true after changing rules to require every player to accept again. It resets to false at server startup."),
+            Map.entry("maxConcurrentSessionsPerIp", "Maximum concurrent players from one IP address. -1 disables the limit."),
+            Map.entry("sessionLimitKickMessage", "Message shown when the IP session limit is exceeded. This administrator-defined message is not localized."),
+            Map.entry("enableUsernameLoginFailureLock", "Temporarily lock a username after too many consecutive login failures."),
+            Map.entry("usernameLoginFailureLimit", "Consecutive failed login attempts allowed before the username lock is triggered."),
+            Map.entry("usernameLoginFailureLockSeconds", "Username lock duration in seconds."),
+            Map.entry("enableIpLoginFailureLock", "Temporarily lock an IP address after too many consecutive login failures."),
+            Map.entry("ipLoginFailureLimit", "Consecutive failed login attempts allowed before the IP lock is triggered."),
+            Map.entry("ipLoginFailureLockSeconds", "IP lock duration in seconds."),
+            Map.entry("enableWhitelist", "Enable Heos's built-in whitelist check."),
+            Map.entry("enableCustomBan", "Enable Heos's built-in ban system and ban commands."),
+            Map.entry("enablePlayerDataMigration", "Enable offline/premium player data migration. Enable only when migration is needed."),
+            Map.entry("migrationBanSeconds", "Temporary login-block duration, in seconds, during data migration."),
+            Map.entry("enableAutoLogTps", "Show server TPS information in the player list footer."),
+            Map.entry("autoLogTpsDelayTicks", "TPS refresh interval in ticks. 20 ticks is about one second."),
+            Map.entry("enableLogFilter", "Hide sensitive login, registration, and password-change command content from logs."),
+            Map.entry("enableRecipeViewerSync", "Enable JEI/REI recipe viewer synchronization on supported Minecraft versions."),
+            Map.entry("enableGhostPearlFix", "Enable the ghost pearl fix to prevent duplicate ender-pearl saves or registrations. Fabric only.")
+    );
 
     // Authentication settings
     public boolean enableAuthentication = false;
@@ -43,6 +76,12 @@ public class HeosConfig {
     public int migrationBanSeconds = 30; // seconds
     public int minPasswordLength = 4;
     public int maxPasswordLength = 32;
+
+    // Rules book settings
+    public boolean enableRulesBook = false;
+    public boolean requireRulesAgreement = true;
+    public String rulesPages = "Welcome to the server!|Please read and accept these rules to continue.";
+    public boolean updateRules = false;
 
     // Whitelist settings
     public boolean enableWhitelist = false;
@@ -105,7 +144,7 @@ public class HeosConfig {
             return config;
         }
 
-        if (changed || !hasAllKnownKeys(configFile)) {
+        if (changed || !hasAllKnownKeys(configFile) || !config.hasExpectedCommentLanguage(configFile)) {
             config.save();
         }
         HeosLogger.debug("Loaded config from " + configFile.getPath());
@@ -247,15 +286,16 @@ public class HeosConfig {
     }
 
     private void writeYaml(BufferedWriter writer) throws IOException {
-        writer.write("# config.yml - Heos Fabric 配置");
+        boolean englishComments = usesEnglishConfigComments();
+        writer.write(englishComments ? "# config.yml - Heos Fabric configuration" : "# config.yml - Heos Fabric 配置");
         writer.newLine();
-        writer.write("# 源代码链接: https://github.com/chara2015/heos");
+        writer.write(englishComments ? "# Source code: https://github.com/chara2015/heos" : "# 源代码链接: https://github.com/chara2015/heos");
         writer.newLine();
-        writer.write("# 开源协议: MIT");
+        writer.write(englishComments ? "# License: MIT" : "# 开源协议: MIT");
         writer.newLine();
-        writer.write("# 修改后重启服务器生效。");
+        writer.write(englishComments ? "# Restart the server after making changes." : "# 修改后重启服务器生效。");
         writer.newLine();
-        writer.write("# 数据库与密钥保存在当前 Heos 目录的 data 文件夹中。");
+        writer.write(englishComments ? "# The database and key are stored in the data directory under the Heos directory." : "# 数据库与密钥保存在当前 Heos 目录的 data 文件夹中。");
         writer.newLine();
 
         for (ConfigSection section : SECTIONS) {
@@ -263,7 +303,7 @@ public class HeosConfig {
             writer.write(section.key() + ":");
             writer.newLine();
             for (ConfigEntry entry : section.entries()) {
-                for (String commentLine : entry.comment().split("\\n")) {
+                for (String commentLine : configComment(entry).split("\\n")) {
                     writer.write("    # " + commentLine);
                     writer.newLine();
                 }
@@ -271,6 +311,31 @@ public class HeosConfig {
                 writer.newLine();
             }
         }
+    }
+
+    private boolean usesEnglishConfigComments() {
+        String configured = language == null ? "auto" : language.trim();
+        String selected = configured.isEmpty() || "auto".equalsIgnoreCase(configured)
+                ? Locale.getDefault().toLanguageTag()
+                : configured;
+        return selected.toLowerCase(Locale.ROOT).startsWith("en");
+    }
+
+    private boolean hasExpectedCommentLanguage(File configFile) {
+        String expectedHeader = usesEnglishConfigComments()
+                ? "# config.yml - Heos Fabric configuration"
+                : "# config.yml - Heos Fabric 配置";
+        try (BufferedReader reader = Files.newBufferedReader(configFile.toPath(), StandardCharsets.UTF_8)) {
+            return expectedHeader.equals(reader.readLine());
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private String configComment(ConfigEntry entry) {
+        return usesEnglishConfigComments()
+                ? ENGLISH_CONFIG_COMMENTS.getOrDefault(entry.fieldName(), entry.comment())
+                : entry.comment();
     }
 
     private String yamlValue(String fieldName) {
@@ -371,7 +436,7 @@ public class HeosConfig {
                 )),
                 new ConfigSection("offline", List.of(
                         entry("allow-players", "allowOfflinePlayers", "在线模式服务器中是否允许非正版玩家进入。关闭后只允许通过 Mojang 正版验证的玩家进入。"),
-                        entry("allow-more-username-characters", "allowMoreOfflineUsernameCharacters", "是否允许离线玩家名称在正版名称规则外额外使用 +、-、. 这三个字符。"),
+                        entry("allow-more-username-characters", "allowMoreOfflineUsernameCharacters", "是否允许离线玩家名称使用 +、-、. 这三个非正版字符。正版格式名称始终走在线验证，因此离线名称必须包含非正版字符。"),
                         entry("allow-unicode-username-characters", "allowUnicodeOfflineUsernameCharacters", "是否允许离线玩家名称使用中文、其他语言字母和数字等 Unicode 字符。（开启后也会包括允许 +、-、. 这三个字符，并且所有正版规则外的字符不强制使用）")
                 )),
                 new ConfigSection("login", List.of(
@@ -379,6 +444,12 @@ public class HeosConfig {
                         entry("reminder-seconds", "loginReminderSeconds", "未登录玩家收到登录/注册提醒的间隔，单位为秒。"),
                         entry("min-password-length", "minPasswordLength", "注册密码允许的最短长度。"),
                         entry("max-password-length", "maxPasswordLength", "注册密码允许的最长长度。")
+                )),
+                new ConfigSection("rules", List.of(
+                        entry("enabled", "enableRulesBook", "是否在玩家首次进入时显示自定义规则书。"),
+                        entry("require-agreement", "requireRulesAgreement", "是否要求玩家同意规则后才能继续游玩。仅在 rules.enabled 为 true 时生效。"),
+                        entry("pages", "rulesPages", "规则书内容。使用 | 分隔页面，使用 \\n 在同一页内换行。"),
+                        entry("update", "updateRules", "修改规则后设为 true，使所有玩家下次进入时重新同意。服务器启动时会自动清除已同意记录，并将此项重置为 false。")
                 )),
                 new ConfigSection("security", List.of(
                         entry("max-sessions-per-ip", "maxConcurrentSessionsPerIp", "同一个 IP 最多允许同时在线的玩家数量。-1 表示不限制。"),

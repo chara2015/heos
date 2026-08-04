@@ -89,6 +89,12 @@ public class Heos {
         WhitelistData.migrateLegacyWhitelistFile();
         PlayerData.initializeStorage();
         config = HeosConfig.load();
+        if (config.updateRules) {
+            int cleared = PlayerData.clearRuleAgreements();
+            config.updateRules = false;
+            config.save();
+            HeosLogger.info("Rules updated; cleared " + cleared + " player rule agreements");
+        }
         LogFilterService.installConfiguredFilters();
         banData = BanData.load();
         whitelistData = WhitelistData.load();

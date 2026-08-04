@@ -107,11 +107,9 @@ public class HeosAdminCommand {
 
         ServerPlayer targetPlayer = source.getServer().getPlayerList().getPlayerByName(targetUsername);
         if (targetPlayer != null) {
-            targetPlayer.sendSystemMessage(Component.literal("================================="), false);
             targetPlayer.sendSystemMessage(Component.literal(Messages.text(targetPlayer, "text.heos.passwordResetNotice")), false);
             targetPlayer.sendSystemMessage(Component.literal(Messages.text(targetPlayer, "text.heos.newPasswordNotice", newPassword)), false);
             targetPlayer.sendSystemMessage(Component.literal(Messages.text(targetPlayer, "text.heos.changePasswordSoon")), false);
-            targetPlayer.sendSystemMessage(Component.literal("================================="), false);
         }
 
         return 1;
@@ -127,7 +125,6 @@ public class HeosAdminCommand {
             return 0;
         }
 
-        source.sendSuccess(() -> Component.literal("================================="), false);
         String unknown = Messages.text(source, "text.heos.unknownValue");
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.playerInfoTitle", data.username)), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.playerInfoUuid", data.uuid != null ? data.uuid.toString() : unknown)), false);
@@ -135,7 +132,6 @@ public class HeosAdminCommand {
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.playerInfoRegisteredAt", data.registeredTime > 0 ? TimeParser.formatDateTime(source, data.registeredTime) : unknown)), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.playerInfoLastLogin", data.lastLoginTime > 0 ? TimeParser.formatDateTime(source, data.lastLoginTime) : unknown)), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.playerInfoAccountType", Messages.text(source, data.isOnlineAccount ? "text.heos.accountPremium" : "text.heos.accountOffline"))), false);
-        source.sendSuccess(() -> Component.literal("================================="), false);
 
         return 1;
     }

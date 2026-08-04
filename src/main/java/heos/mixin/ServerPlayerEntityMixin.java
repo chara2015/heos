@@ -2,6 +2,7 @@ package heos.mixin;
 
 import heos.Heos;
 import heos.interfaces.PlayerAuth;
+import heos.rules.RuleAgreementService;
 import heos.storage.PlayerData;
 import heos.utils.HeosLogger;
 import heos.utils.Messages;
@@ -36,6 +37,9 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     private boolean heos$authenticated = false;
 
     @Unique
+    private boolean heos$authenticationRequired = false;
+
+    @Unique
     private boolean heos$canSkipAuth = false;
 
     @Unique
@@ -65,6 +69,10 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     @Override
     public void heos$setAuthenticated(boolean authenticated) {
         this.heos$authenticated = authenticated;
+        if (authenticated) {
+            this.heos$authenticationRequired = false;
+        }
+
         ServerPlayer player = (ServerPlayer) (Object) this;
 
         if (authenticated) {
@@ -72,6 +80,7 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
             HeosLogger.debug("Player authenticated: " + player.getName().getString());
             heos$kickTimer = Heos.getConfig().loginTimeout * 20L;
             heos$onAuthenticated();
+            RuleAgreementService.onAuthenticationComplete(player);
             if (heos$isSameProtocol()) {
                 player.level().getServer().getCommands().sendCommands(player);
             } else {
@@ -94,6 +103,16 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     @Override
     public boolean heos$isAuthenticated() {
         return this.heos$authenticated;
+    }
+
+    @Override
+    public boolean heos$isAuthenticationRequired() {
+        return this.heos$authenticationRequired;
+    }
+
+    @Override
+    public void heos$setAuthenticationRequired(boolean required) {
+        this.heos$authenticationRequired = required && !this.heos$authenticated;
     }
 
     @Override
@@ -186,6 +205,10 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     @Override
     public void heos$sendAuthMessage() {
         ServerPlayer player = (ServerPlayer) (Object) this;
+        if (RuleAgreementService.isPending(player)) {
+            RuleAgreementService.reopenBook(player);
+            return;
+        }
         if (heos$playerData == null) {
             return;
         }
@@ -231,8 +254,13 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
 
     @Inject(method = "doTick()V", at = @At("HEAD"), cancellable = true)
     private void onPlayerTick(CallbackInfo ci) {
-        if (!heos$authenticated) {
-            ServerPlayer player = (ServerPlayer) (Object) this;
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        if (RuleAgreementService.isPending(player)) {
+            heos$clearNearbyMobTargets(player, heos$getServerWorld(player));
+            ci.cancel();
+            return;
+        }
+        if (heos$authenticationRequired && !heos$authenticated) {
             if (player.getClass() != ServerPlayer.class) {
                 return;
             }
@@ -279,6 +307,7 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
         newAuth.heos$setAuthenticated(oldAuth.heos$isAuthenticated());
         newAuth.heos$setCanSkipAuth(oldAuth.heos$canSkipAuth());
         newAuth.heos$setUsingMojangAccount(oldAuth.heos$isUsingMojangAccount());
+        newAuth.heos$setAuthenticationRequired(oldAuth.heos$isAuthenticationRequired());
         newAuth.heos$setPlayerData(oldAuth.heos$getPlayerData());
         newAuth.heos$setConnection(oldAuth.heos$getConnection());
         newAuth.heos$setIpAddress(oldAuth.heos$getIpAddress());

@@ -260,25 +260,10 @@ public abstract class ServerLoginNetworkHandlerMixin {
 
     @Unique
     private boolean heos$shouldContinueVanillaPremiumFlow(String username) {
-        MojangApi.LookupResult lookup = MojangApi.lookupAccount(username);
-        if (lookup.type == MojangApi.LookupResultType.ERROR) {
-            HeosLogger.warn("Mojang API lookup failed for " + username + ", refusing to guess account type");
-            heos$disconnectWithoutVanillaLogs(Component.literal(Messages.authServiceUnavailable()), Component.literal(Messages.offlineNameLogOnly()));
-            return false;
-        }
-
-        if (lookup.type == MojangApi.LookupResultType.NOT_FOUND) {
-            if (Heos.getConfig().allowOfflinePlayers) {
-                HeosLogger.info("Offline player is using an available non-premium username: " + username);
-                heos$acceptOfflineLogin(username);
-            } else {
-                HeosLogger.info("Offline player is not allowed: " + username);
-                heos$disconnectWithoutVanillaLogs(Component.literal(Messages.offlineNameHint()), Component.literal(Messages.offlineNameLogOnly()));
-            }
-            return false;
-        }
-
-        HeosLogger.info("Player " + username + " uses a premium name, deferring to vanilla authentication");
+        // A Mojang-format name must always pass vanilla online authentication.  Using
+        // the profile lookup here could classify a genuine account as offline when
+        // the API is stale, unavailable, or does not yet reflect a name change.
+        HeosLogger.info("Player " + username + " uses a Mojang-format name, deferring to vanilla authentication");
         return true;
     }
 

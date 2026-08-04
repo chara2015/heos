@@ -1,7 +1,7 @@
 package heos.commands;
 
 import heos.integrations.Permissions;
-import heos.interfaces.PlayerAuth;
+import heos.utils.AuthPlayers;
 import heos.utils.Messages;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,7 +48,7 @@ public final class SensitiveCommandHandler {
         }
 
         if ("changepassword".equals(root) || "changepw".equals(root)) {
-            if (!((PlayerAuth) player).heos$isAuthenticated()) {
+            if (AuthPlayers.isRealPlayerWaitingForAuth(player)) {
                 return InteractionResult.PASS;
             }
             if (parts.size() != 3) {

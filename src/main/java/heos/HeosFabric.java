@@ -4,6 +4,7 @@ import heos.commands.BanCommands;
 import heos.commands.ChangePasswordCommand;
 import heos.commands.HeosAdminCommand;
 import heos.commands.LoginCommand;
+import heos.commands.RulesCommand;
 import heos.commands.RegisterCommand;
 import heos.event.AuthEventHandler;
 import heos.integrations.RecipeSyncFeature;
@@ -54,6 +55,7 @@ public class HeosFabric implements ModInitializer {
             ChangePasswordCommand.register(dispatcher);
             HeosAdminCommand.register(dispatcher);
             BanCommands.register(dispatcher);
+            RulesCommand.register(dispatcher);
         });
     }
 

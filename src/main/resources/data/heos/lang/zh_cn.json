@@ -117,5 +117,12 @@
   "text.heos.timeDays": "%d \u5929",
   "text.heos.timeHours": "%d \u5c0f\u65f6",
   "text.heos.timeMinutes": "%d \u5206\u949f",
-  "text.heos.timeSeconds": "%d \u79d2"
+  "text.heos.timeSeconds": "%d \u79d2",
+  "text.heos.rulesBookTitle": "\u670d\u52a1\u5668\u89c4\u5219",
+  "text.heos.rulesPrompt": "\u8bf7\u5148\u9605\u8bfb\u89c4\u5219\u518d\u7ee7\u7eed\u6e38\u73a9\u3002",
+  "text.heos.rulesAccept": "[\u6211\u540c\u610f\u8fd9\u4e9b\u89c4\u5219]",
+  "text.heos.rulesDecline": "[\u6211\u4e0d\u540c\u610f]",
+  "text.heos.rulesDone": "[\u5b8c\u6210]",
+  "text.heos.rulesAccepted": "\u4f60\u5df2\u540c\u610f\u670d\u52a1\u5668\u89c4\u5219\u3002",
+  "text.heos.rulesDeclined": "\u5fc5\u987b\u540c\u610f\u670d\u52a1\u5668\u89c4\u5219\u624d\u80fd\u6e38\u73a9\u3002"
 }

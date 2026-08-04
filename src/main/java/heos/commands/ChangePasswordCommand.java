@@ -122,10 +122,8 @@ public class ChangePasswordCommand {
         data.passwordHash = newPasswordHash;
         data.save();
         
-        player.sendSystemMessage(Component.literal("================================="), false);
         player.sendSystemMessage(Component.literal(Messages.changePasswordSuccess(player)), false);
         player.sendSystemMessage(Component.literal(Messages.keepPasswordSafe(player)), false);
-        player.sendSystemMessage(Component.literal("================================="), false);
         HeosLogger.info("Player " + player.getName().getString() + " changed password successfully");
         
         return 1;

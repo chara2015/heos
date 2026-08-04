@@ -195,14 +195,12 @@ public final class MigrateCommand {
 
         final int copied = filesCopied;
         final int deleted = filesDeleted;
-        source.sendSuccess(() -> Component.literal("================================="), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.migrationComplete")), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.migrationSourcePlayer", sourceUsername, sourceUuid)), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.migrationTargetPlayer", targetUsername, targetUuid)), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.migrationEntries", copied)), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.migrationCleanedEntries", deleted)), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.migrationTemporaryBan", migrationBanSeconds)), false);
-        source.sendSuccess(() -> Component.literal("================================="), false);
         return 1;
     }
 

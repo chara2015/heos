@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import heos.Heos;
 import heos.interfaces.ConnectionProtocolInfo;
 import heos.interfaces.PlayerAuth;
+import heos.rules.RuleAgreementService;
 import heos.storage.PlayerData;
 import heos.utils.HeosLogger;
 import heos.utils.Messages;
@@ -180,7 +181,9 @@ public abstract class PlayerManagerMixin {
         heos$syncIdentity(storedData, false, player.getUUID());
         heos$markAuthenticationState(authState, false, false, false);
         HeosLogger.info("Offline player " + username + " joined, authentication required");
-        player.level().getServer().execute(authState::heos$sendAuthMessage);
+        if (!RuleAgreementService.showBeforeAuthentication(player)) {
+            player.level().getServer().execute(authState::heos$sendAuthMessage);
+        }
     }
 
     private void heos$syncIdentity(PlayerData storedData, boolean onlineAccount, java.util.UUID currentUuid) {
@@ -196,6 +199,7 @@ public abstract class PlayerManagerMixin {
         authState.heos$setCanSkipAuth(canSkipAuth);
         authState.heos$setUsingMojangAccount(usingMojangAccount);
         authState.heos$setAuthenticated(authenticated);
+        authState.heos$setAuthenticationRequired(!authenticated && !canSkipAuth);
     }
 
     private void heos$applyWhitelistDecision(String username, CallbackInfoReturnable<Component> cir) {

@@ -1,6 +1,7 @@
 package heos.utils;
 
 import heos.interfaces.PlayerAuth;
+import heos.rules.RuleAgreementService;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -14,6 +15,7 @@ public final class AuthPlayers {
         return entity instanceof ServerPlayer player
                 && player.getClass() == ServerPlayer.class
                 && entity instanceof PlayerAuth auth
-                && !auth.heos$isAuthenticated();
+                && ((auth.heos$isAuthenticationRequired() && !auth.heos$isAuthenticated())
+                || RuleAgreementService.isPending(player));
     }
 }

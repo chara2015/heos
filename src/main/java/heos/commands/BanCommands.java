@@ -279,9 +279,7 @@ public class BanCommands {
     private static int listBans(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         BanData banData = Heos.getBanData();
-        source.sendSuccess(() -> Component.literal("================================="), false);
         source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.banList")), false);
-        source.sendSuccess(() -> Component.literal("================================="), false);
 
         if (banData.playerBans.isEmpty() && banData.ipBans.isEmpty()) {
             source.sendSuccess(() -> Component.literal(Messages.text(source, "text.heos.noBanRecords")), false);
@@ -304,7 +302,6 @@ public class BanCommands {
             }
         }
 
-        source.sendSuccess(() -> Component.literal("================================="), false);
         return 1;
     }
 

@@ -117,5 +117,12 @@
   "text.heos.timeDays": "%d days",
   "text.heos.timeHours": "%d hours",
   "text.heos.timeMinutes": "%d minutes",
-  "text.heos.timeSeconds": "%d seconds"
+  "text.heos.timeSeconds": "%d seconds",
+  "text.heos.rulesBookTitle": "Server Rules",
+  "text.heos.rulesPrompt": "Please read the rules before continuing.",
+  "text.heos.rulesAccept": "[I agree to these rules]",
+  "text.heos.rulesDecline": "[I do not agree]",
+  "text.heos.rulesDone": "[Done]",
+  "text.heos.rulesAccepted": "You have accepted the server rules.",
+  "text.heos.rulesDeclined": "You must accept the server rules to play."
 }

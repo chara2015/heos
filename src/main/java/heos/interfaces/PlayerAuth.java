@@ -18,6 +18,16 @@ public interface PlayerAuth {
      * Checks whether player is authenticated
      */
     boolean heos$isAuthenticated();
+
+    /**
+     * Whether login protection was explicitly armed for this player session.
+     */
+    boolean heos$isAuthenticationRequired();
+
+    /**
+     * Explicitly arms or disarms login protection for this player session.
+     */
+    void heos$setAuthenticationRequired(boolean required);
     
     /**
      * Checks whether player can skip authentication (premium player)
