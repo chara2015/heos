@@ -7,7 +7,7 @@ public final class Heosmod {
     public static final String MOD_NAME = "Heos Mod";
     public static final String MOD_VERSION = "1.0.0";
     public static final String MOD_DESCRIPTION = "os";
-    public static final String MOD_AUTHOR = "chara201x, chatgpt, claude";
+    public static final String MOD_AUTHOR = "chara201x, chatgpt";
     public static final String MOD_LICENSE = "MIT";
     public static final String MOD_HOMEPAGE = "https://github.com/chara2015/heos";
     public static final String MOD_SOURCES = "https://github.com/chara2015/heos";

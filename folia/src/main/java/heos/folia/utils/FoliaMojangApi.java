@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
-public class FoliaMojangApi {
+public final class FoliaMojangApi {
     private static final String MOJANG_API = "https://api.mojang.com/users/profiles/minecraft/";
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
     private static final long FOUND_CACHE_MILLIS = Duration.ofHours(6).toMillis();
@@ -27,6 +27,9 @@ public class FoliaMojangApi {
         .build();
     private static final Map<String, CachedLookup> CACHE = new ConcurrentHashMap<>();
     private static final Logger LOGGER = Logger.getLogger("Heos");
+
+    private FoliaMojangApi() {
+    }
 
     public enum LookupResultType {
         FOUND,

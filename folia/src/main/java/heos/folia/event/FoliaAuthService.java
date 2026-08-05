@@ -22,7 +22,7 @@ public final class FoliaAuthService {
     private final FoliaStorage storage;
     private final FoliaTpsDisplayService tpsDisplayService;
     private final FoliaLoginFailureTracker failureTracker;
-    private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
+    private final Map<UUID, FoliaAuthSession> sessions = new ConcurrentHashMap<>();
     private final Map<String, Integer> authenticatedSessionsByIp = new ConcurrentHashMap<>();
     private FoliaRuleAgreementService rulesService;
 
@@ -41,7 +41,7 @@ public final class FoliaAuthService {
         boolean premium = isPremiumUuid(player);
         FoliaPlayerData data = storage.load(player.getName(), premium);
         if (!isAuthenticationEnabled()) {
-            Session session = new Session(data, true);
+            FoliaAuthSession session = new FoliaAuthSession(data, true);
             session.ip = FoliaPlayerAccess.ip(player);
             sessions.put(player.getUniqueId(), session);
             updateLoginProtection(player, false);
@@ -56,7 +56,7 @@ public final class FoliaAuthService {
             data.lastLoginTime = System.currentTimeMillis();
             storage.save(data);
             
-            Session session = new Session(data, true);
+            FoliaAuthSession session = new FoliaAuthSession(data, true);
             session.ip = FoliaPlayerAccess.ip(player);
             sessions.put(player.getUniqueId(), session);
             updateLoginProtection(player, false);
@@ -66,7 +66,7 @@ public final class FoliaAuthService {
             return;
         }
 
-        sessions.put(player.getUniqueId(), new Session(data, false));
+        sessions.put(player.getUniqueId(), new FoliaAuthSession(data, false));
         updateLoginProtection(player, true);
         openRulesIfNeeded(player, data);
         if (!isRulesPending(player)) {
@@ -86,7 +86,7 @@ public final class FoliaAuthService {
     }
 
     public void remove(Player player) {
-        Session session = sessions.remove(player.getUniqueId());
+        FoliaAuthSession session = sessions.remove(player.getUniqueId());
         tpsDisplayService.stop(player);
         if (session != null && session.authenticated) {
             decrementIp(session.ip);
@@ -94,7 +94,7 @@ public final class FoliaAuthService {
     }
 
     public boolean isAuthenticated(Player player) {
-        Session session = sessions.get(player.getUniqueId());
+        FoliaAuthSession session = sessions.get(player.getUniqueId());
         return session != null && session.authenticated;
     }
 
@@ -132,7 +132,7 @@ public final class FoliaAuthService {
     }
 
     public void login(Player player, String password) {
-        Session session = session(player);
+        FoliaAuthSession session = session(player);
         FoliaPlayerData data = session.data;
         String ip = FoliaPlayerAccess.ip(player);
         if (failureTracker.isBlocked(player.getName(), ip)) {
@@ -165,7 +165,7 @@ public final class FoliaAuthService {
     }
 
     public void register(Player player, String password, String confirmPassword) {
-        Session session = session(player);
+        FoliaAuthSession session = session(player);
         FoliaPlayerData data = session.data;
         if (data.isRegistered()) {
             player.sendMessage(ChatColor.RED + FoliaMessages.alreadyRegistered(player));
@@ -175,14 +175,7 @@ public final class FoliaAuthService {
             player.sendMessage(ChatColor.RED + FoliaMessages.passwordMismatch(player));
             return;
         }
-        int min = plugin.getConfig().getInt("minPasswordLength", 4);
-        int max = plugin.getConfig().getInt("maxPasswordLength", 32);
-        if (password.length() < min) {
-            player.sendMessage(ChatColor.RED + FoliaMessages.passwordTooShort(player).formatted(min));
-            return;
-        }
-        if (password.length() > max) {
-            player.sendMessage(ChatColor.RED + FoliaMessages.passwordTooLong(player).formatted(max));
+        if (!validatePasswordLength(player, password)) {
             return;
         }
         data.uuid = player.getUniqueId();
@@ -199,7 +192,7 @@ public final class FoliaAuthService {
     }
 
     public void changePassword(Player player, String oldPassword, String newPassword) {
-        Session session = session(player);
+        FoliaAuthSession session = session(player);
         if (!session.authenticated) {
             player.sendMessage(ChatColor.RED + FoliaMessages.authPromptLogin(player));
             return;
@@ -213,14 +206,7 @@ public final class FoliaAuthService {
             player.sendMessage(ChatColor.RED + FoliaMessages.newPasswordSameAsOld(player));
             return;
         }
-        int min = plugin.getConfig().getInt("minPasswordLength", 4);
-        int max = plugin.getConfig().getInt("maxPasswordLength", 32);
-        if (newPassword.length() < min) {
-            player.sendMessage(ChatColor.RED + FoliaMessages.passwordTooShort(player).formatted(min));
-            return;
-        }
-        if (newPassword.length() > max) {
-            player.sendMessage(ChatColor.RED + FoliaMessages.passwordTooLong(player).formatted(max));
+        if (!validatePasswordLength(player, newPassword)) {
             return;
         }
         data.passwordHash = FoliaPasswordHasher.hashPassword(newPassword);
@@ -260,15 +246,29 @@ public final class FoliaAuthService {
         }, null, reminderSeconds * 20L);
     }
 
-    private Session session(Player player) {
+    private boolean validatePasswordLength(Player player, String password) {
+        FoliaPasswordPolicy policy = FoliaPasswordPolicy.from(plugin.getConfig());
+        FoliaPasswordPolicy.Violation violation = policy.validate(password);
+        if (violation == FoliaPasswordPolicy.Violation.TOO_SHORT) {
+            player.sendMessage(ChatColor.RED + FoliaMessages.passwordTooShort(player).formatted(policy.minimumLength()));
+            return false;
+        }
+        if (violation == FoliaPasswordPolicy.Violation.TOO_LONG) {
+            player.sendMessage(ChatColor.RED + FoliaMessages.passwordTooLong(player).formatted(policy.maximumLength()));
+            return false;
+        }
+        return true;
+    }
+
+    private FoliaAuthSession session(Player player) {
         boolean premium = isPremiumUuid(player);
-        return sessions.computeIfAbsent(player.getUniqueId(), ignored -> new Session(
+        return sessions.computeIfAbsent(player.getUniqueId(), ignored -> new FoliaAuthSession(
                 storage.load(player.getName(), premium),
                 false
         ));
     }
 
-    private boolean markAuthenticated(Player player, Session session) {
+    private boolean markAuthenticated(Player player, FoliaAuthSession session) {
         if (session.authenticated) {
             return true;
         }
@@ -314,14 +314,4 @@ public final class FoliaAuthService {
         return FoliaPlayerAccess.ip(player);
     }
 
-    private static final class Session {
-        private final FoliaPlayerData data;
-        private volatile boolean authenticated;
-        private volatile String ip = "";
-
-        private Session(FoliaPlayerData data, boolean authenticated) {
-            this.data = data;
-            this.authenticated = authenticated;
-        }
-    }
 }

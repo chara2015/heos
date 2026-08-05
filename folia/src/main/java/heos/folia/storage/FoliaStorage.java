@@ -17,7 +17,6 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.Base64;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Set;
 import java.util.logging.Logger;
 
@@ -77,14 +76,14 @@ public final class FoliaStorage {
 
     public synchronized FoliaPlayerData load(String username, boolean onlineAccount) {
         initialize();
-        String key = cacheKey(username);
+        String key = FoliaStorageKeys.canonical(username);
         FoliaPlayerData data = loadByKey(username, key);
         if (data != null) {
             data.storageKey = key;
             return data;
         }
 
-        FoliaPlayerData legacyData = loadByKey(username, legacySplitKey(username, onlineAccount));
+        FoliaPlayerData legacyData = loadByKey(username, FoliaStorageKeys.legacy(username, onlineAccount));
         if (legacyData != null) {
             legacyData.storageKey = key;
             return legacyData;
@@ -98,20 +97,20 @@ public final class FoliaStorage {
 
     public synchronized FoliaPlayerData loadStored(String username) {
         initialize();
-        String normalized = username.toLowerCase(Locale.ENGLISH);
+        String normalized = FoliaStorageKeys.canonical(username);
         FoliaPlayerData data = loadByKey(username, normalized);
         if (data != null) {
             data.storageKey = normalized;
             return data;
         }
 
-        data = loadByKey(username, legacySplitKey(username, true));
+        data = loadByKey(username, FoliaStorageKeys.legacy(username, true));
         if (data != null) {
             data.storageKey = normalized;
             return data;
         }
 
-        data = loadByKey(username, legacySplitKey(username, false));
+        data = loadByKey(username, FoliaStorageKeys.legacy(username, false));
         if (data != null) {
             data.storageKey = normalized;
         }
@@ -145,7 +144,7 @@ public final class FoliaStorage {
                 "INSERT INTO " + TABLE + " (username, username_lower, uuid, last_ip, data) VALUES (?, ?, ?, ?, ?) "
                         + "ON CONFLICT(username_lower) DO UPDATE SET username = excluded.username, uuid = excluded.uuid, last_ip = excluded.last_ip, data = excluded.data")) {
             statement.setString(1, data.username);
-            statement.setString(2, storageKey(data));
+            statement.setString(2, FoliaStorageKeys.keyFor(data));
             statement.setString(3, data.uuid == null ? null : data.uuid.toString());
             statement.setString(4, data.lastIp);
             statement.setString(5, encrypt(GSON.toJson(data)));
@@ -159,9 +158,9 @@ public final class FoliaStorage {
         initialize();
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT 1 FROM " + TABLE + " WHERE username_lower IN (?, ?, ?) LIMIT 1")) {
-            statement.setString(1, username.toLowerCase(Locale.ENGLISH));
-            statement.setString(2, legacySplitKey(username, true));
-            statement.setString(3, legacySplitKey(username, false));
+            statement.setString(1, FoliaStorageKeys.canonical(username));
+            statement.setString(2, FoliaStorageKeys.legacy(username, true));
+            statement.setString(3, FoliaStorageKeys.legacy(username, false));
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next();
             }
@@ -175,9 +174,9 @@ public final class FoliaStorage {
         initialize();
         try (PreparedStatement statement = connection.prepareStatement(
                 "DELETE FROM " + TABLE + " WHERE username_lower IN (?, ?, ?)")) {
-            statement.setString(1, username.toLowerCase(Locale.ENGLISH));
-            statement.setString(2, legacySplitKey(username, true));
-            statement.setString(3, legacySplitKey(username, false));
+            statement.setString(1, FoliaStorageKeys.canonical(username));
+            statement.setString(2, FoliaStorageKeys.legacy(username, true));
+            statement.setString(3, FoliaStorageKeys.legacy(username, false));
             return statement.executeUpdate() > 0;
         } catch (Exception exception) {
             LOGGER.warning("Failed to delete player data for " + username + ": " + exception.getMessage());
@@ -334,17 +333,6 @@ public final class FoliaStorage {
     }
 
     public static String cacheKey(String username) {
-        return username.toLowerCase(Locale.ENGLISH);
-    }
-
-    private static String legacySplitKey(String username, boolean onlineAccount) {
-        return (onlineAccount ? "online:" : "offline:") + username.toLowerCase(Locale.ENGLISH);
-    }
-
-    private String storageKey(FoliaPlayerData data) {
-        if (data.storageKey == null || data.storageKey.isEmpty()) {
-            data.storageKey = cacheKey(data.username);
-        }
-        return data.storageKey;
+        return FoliaStorageKeys.canonical(username);
     }
 }

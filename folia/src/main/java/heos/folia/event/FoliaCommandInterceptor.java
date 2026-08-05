@@ -4,7 +4,6 @@ import heos.folia.commands.FoliaBanCommands;
 import heos.folia.commands.FoliaMigrationCommands;
 import heos.folia.rules.FoliaRuleAgreementService;
 import heos.folia.utils.FoliaMessages;
-import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -18,12 +17,14 @@ import java.util.Locale;
 
 public final class FoliaCommandInterceptor implements Listener {
     private final FoliaAuthService authService;
+    private final FoliaAuthCommandDispatcher authCommands;
     private final FoliaRuleAgreementService rulesService;
     private final FoliaBanCommands banCommands;
     private final FoliaMigrationCommands migrationCommands;
 
     public FoliaCommandInterceptor(FoliaAuthService authService, FoliaRuleAgreementService rulesService, FoliaBanCommands banCommands, FoliaMigrationCommands migrationCommands) {
         this.authService = authService;
+        this.authCommands = new FoliaAuthCommandDispatcher(authService);
         this.rulesService = rulesService;
         this.banCommands = banCommands;
         this.migrationCommands = migrationCommands;
@@ -49,9 +50,7 @@ public final class FoliaCommandInterceptor implements Listener {
 
     private boolean execute(CommandSender sender, String root, String[] args) {
         return switch (root) {
-            case "login", "l" -> login(sender, args);
-            case "register", "reg" -> register(sender, args);
-            case "changepassword", "changepw" -> changePassword(sender, args);
+            case "login", "l", "register", "reg", "changepassword", "changepw" -> authCommands.handle(sender, root, args);
             case "rules" -> rules(sender, args);
             case "heos-internal-migration" -> internalMigration(sender, args);
             case "ban", "ban-ip", "unban", "unban-ip", "banlist" -> banCommands.onSubcommand(sender, root, args);
@@ -65,45 +64,6 @@ public final class FoliaCommandInterceptor implements Listener {
         if (sender instanceof Player player && args.length == 2) {
             migrationCommands.handleInternalAction(player, args[0], args[1]);
         }
-        return true;
-    }
-
-    private boolean login(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(ChatColor.RED + FoliaMessages.text(sender, "text.heos.playerOnlyCommand"));
-            return true;
-        }
-        if (args.length != 1) {
-            sender.sendMessage(ChatColor.RED + FoliaMessages.text(sender, "text.heos.usageLogin"));
-            return true;
-        }
-        authService.login(player, args[0]);
-        return true;
-    }
-
-    private boolean register(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(ChatColor.RED + FoliaMessages.text(sender, "text.heos.playerOnlyCommand"));
-            return true;
-        }
-        if (args.length != 2) {
-            sender.sendMessage(ChatColor.RED + FoliaMessages.text(sender, "text.heos.usageRegister"));
-            return true;
-        }
-        authService.register(player, args[0], args[1]);
-        return true;
-    }
-
-    private boolean changePassword(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(ChatColor.RED + FoliaMessages.text(sender, "text.heos.playerOnlyCommand"));
-            return true;
-        }
-        if (args.length != 2) {
-            sender.sendMessage(ChatColor.RED + FoliaMessages.text(sender, "text.heos.usageChangePassword"));
-            return true;
-        }
-        authService.changePassword(player, args[0], args[1]);
         return true;
     }
 
