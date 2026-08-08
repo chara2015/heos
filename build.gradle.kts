@@ -120,6 +120,9 @@ java {
 extensions.configure<net.fabricmc.loom.api.LoomGradleExtensionAPI>("loom") {
     splitEnvironmentSourceSets()
     accessWidenerPath.set(rootProject.file("src/main/resources/accesswidener/$awFile"))
+    mixin {
+        defaultRefmapName.set("${base.archivesName.get()}-refmap.json")
+    }
     mods {
         create(modId).apply {
             sourceSet(sourceSets["main"])

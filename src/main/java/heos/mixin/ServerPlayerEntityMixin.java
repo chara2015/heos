@@ -7,10 +7,13 @@ import heos.storage.PlayerData;
 import heos.utils.HeosLogger;
 import heos.utils.Messages;
 import heos.utils.TpsDisplayService;
+import heos.utils.AuthPlayers;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 //? if >= 1.20.5 {
 import net.minecraft.server.level.ClientInformation;
@@ -21,11 +24,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.Collections;
 
 /**
  * Implements PlayerAuth interface for ServerPlayerEntity
@@ -66,6 +72,9 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     @Unique
     private long heos$lastAuthPromptTick = -40;
 
+    @Unique
+    private boolean heos$inventoryHidden = false;
+
     @Override
     public void heos$setAuthenticated(boolean authenticated) {
         this.heos$authenticated = authenticated;
@@ -78,6 +87,7 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
         RuleAgreementService.onAuthenticationComplete(player);
         ServerLevel world = heos$getServerWorld(player);
         heos$clearNearbyMobTargets(player, world);
+        heos$syncProtectedInventory(player);
         if (!heos$isSameProtocol()) {
             HeosLogger.debug("Deferred client refresh for translated player " + player.getName().getString());
             return;
@@ -240,6 +250,7 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     @Inject(method = "doTick()V", at = @At("HEAD"), cancellable = true)
     private void onPlayerTick(CallbackInfo ci) {
         ServerPlayer player = (ServerPlayer) (Object) this;
+        heos$syncProtectedInventory(player);
         if (RuleAgreementService.isPending(player)) {
             heos$clearNearbyMobTargets(player, heos$getServerWorld(player));
             ci.cancel();
@@ -279,9 +290,36 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
 
     @Unique
     private void heos$clearNearbyMobTargets(ServerPlayer player, ServerLevel world) {
-        for (Mob mob : world.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(16.0D), mob -> mob.getTarget() == player)) {
+        // Cover the normal loaded mob tracking range, rather than only entities
+        // immediately beside the player.  This also clears a target acquired
+        // just before the login/rules lock was applied.
+        for (Mob mob : world.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(128.0D), mob -> mob.getTarget() == player)) {
             mob.setTarget(null);
         }
+    }
+
+    /** Keeps the real inventory server-side until login and rules acknowledgement finish. */
+    @Unique
+    private void heos$syncProtectedInventory(ServerPlayer player) {
+        if (!AuthPlayers.isRealPlayerWaitingForAuth(player)) {
+            if (heos$inventoryHidden) {
+                player.inventoryMenu.broadcastFullState();
+                heos$inventoryHidden = false;
+            }
+            return;
+        }
+
+        player.connection.send(new ClientboundContainerSetContentPacket(
+                player.inventoryMenu.containerId,
+                player.inventoryMenu.getStateId(),
+                //? if < 1.21.5 {
+                /*NonNullList.withSize(player.inventoryMenu.getItems().size(), ItemStack.EMPTY),
+                *///?} else {
+                Collections.nCopies(player.inventoryMenu.getItems().size(), ItemStack.EMPTY),
+                //?}
+                ItemStack.EMPTY
+        ));
+        heos$inventoryHidden = true;
     }
 
     @Inject(method = "restoreFrom(Lnet/minecraft/server/level/ServerPlayer;Z)V", at = @At("RETURN"))

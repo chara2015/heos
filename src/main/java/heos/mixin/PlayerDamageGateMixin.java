@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Blocks health loss while a player is still waiting for login or registration.
@@ -21,11 +21,14 @@ public abstract class PlayerDamageGateMixin extends LivingEntity {
         super(type, level);
     }
 
-    @Inject(method = "actuallyHurt", at = @At("HEAD"), cancellable = true)
-    private void heos$cancelDamageForLockedSession(ServerLevel serverLevel, DamageSource source, float amount, CallbackInfo ci) {
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void heos$cancelDamageForLockedSession(ServerLevel serverLevel, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (!AuthPlayers.isRealPlayerWaitingForAuth(this)) {
             return;
         }
-        ci.cancel();
+        // Stop at the server damage entry point, before hurt animation,
+        // retaliation hooks, enchantments, or third-party healing mechanics
+        // can react to the attempted damage and consume their resources.
+        cir.setReturnValue(false);
     }
 }
