@@ -189,7 +189,12 @@ public final class RuleAgreementService {
         data.save();
         OPENED_BOOKS.remove(player.getUUID());
         player.sendSystemMessage(Component.literal(Messages.text(player, "text.heos.rulesAccepted")), false);
-        ((PlayerAuth) player).heos$sendAuthMessage();
+        // Premium players have already completed authentication before the
+        // rules book is shown.  Do not send them the offline /login prompt.
+        PlayerAuth auth = (PlayerAuth) player;
+        if (!auth.heos$isAuthenticated()) {
+            auth.heos$sendAuthMessage();
+        }
         return 1;
     }
 

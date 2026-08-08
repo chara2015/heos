@@ -22,6 +22,11 @@ public abstract class TargetingConditionsMixin {
     //?} else {
     /*private void heos$ignoreUnauthenticatedPlayers(LivingEntity attacker, LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
     *///?}
-        cir.setReturnValue(!AuthPlayers.isRealPlayerWaitingForAuth(target));
+        // Only reject players protected by the login/rules gate.  Returning a
+        // value for every other target would bypass Minecraft's normal range,
+        // line-of-sight, team, and selector checks.
+        if (AuthPlayers.isRealPlayerWaitingForAuth(target)) {
+            cir.setReturnValue(false);
+        }
     }
 }

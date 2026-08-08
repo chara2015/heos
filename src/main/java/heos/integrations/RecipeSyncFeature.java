@@ -50,11 +50,14 @@ public final class RecipeSyncFeature {
             opaqueType("roughlyenoughitems", "move_items_new");
     //? if >= 1.21.11 {
     private static final int RECIPE_PAYLOAD_MAX_SIZE = 64 * 1024 * 1024;
-    private static final String INTERNAL_RECIPE_SYNC_PAYLOAD =
-            "net.fabricmc.fabric.impl.recipe.sync.RecipeSyncPayloadS2C";
+    private static final String[] INTERNAL_RECIPE_SYNC_PAYLOADS = {
+            "net.fabricmc.fabric.impl.recipe.sync.RecipeSyncPayloadS2C",
+            "net.fabricmc.fabric.impl.recipe.sync.ClientboundRecipeSyncPayload"
+    };
     private static final Identifier FABRIC_RECIPE_SYNC_ID = Identifier.fromNamespaceAndPath("fabric", "recipe_sync");
     private static final CustomPacketPayload.Type<OpaquePayload> FABRIC_RECIPE_SYNC =
             new CustomPacketPayload.Type<>(FABRIC_RECIPE_SYNC_ID);
+    private static boolean fabricRecipeSyncFallbackRegistered;
     //?}
     //?}
 
@@ -103,11 +106,18 @@ public final class RecipeSyncFeature {
         }
 
         StreamCodec<RegistryFriendlyByteBuf, OpaquePayload> codec = OpaquePayload.codec(FABRIC_RECIPE_SYNC);
-        //? if >= 26 {
-        /*PayloadTypeRegistry.clientboundPlay().registerLarge(FABRIC_RECIPE_SYNC, codec, RECIPE_PAYLOAD_MAX_SIZE);
-        *///?} else {
-        PayloadTypeRegistry.playS2C().registerLarge(FABRIC_RECIPE_SYNC, codec, RECIPE_PAYLOAD_MAX_SIZE);
-        //?}
+        try {
+            //? if >= 26 {
+            /*PayloadTypeRegistry.clientboundPlay().registerLarge(FABRIC_RECIPE_SYNC, codec, RECIPE_PAYLOAD_MAX_SIZE);
+            *///?} else {
+            PayloadTypeRegistry.playS2C().registerLarge(FABRIC_RECIPE_SYNC, codec, RECIPE_PAYLOAD_MAX_SIZE);
+            //?}
+            fabricRecipeSyncFallbackRegistered = true;
+        } catch (IllegalArgumentException exception) {
+            // Fabric API exposes no public lookup for an existing payload type.
+            // Another mod/Fabric module may have registered this standard id first.
+            HeosLogger.debug("Skipping Fabric recipe sync fallback registration: " + exception.getMessage());
+        }
     }
 
     private static void synchronizeRecipeSerializers() {
@@ -206,6 +216,10 @@ public final class RecipeSyncFeature {
 
     //? if >= 1.21.11 {
     private static void sendFabricRecipeSyncIfSupported(ServerPlayer player, MinecraftServer server) {
+        if (!fabricRecipeSyncFallbackRegistered && !hasInternalFabricRecipeSyncPayload()) {
+            return;
+        }
+
         if (!ServerPlayNetworking.canSend(player, FABRIC_RECIPE_SYNC_ID)) {
             HeosLogger.debug("Skipping Fabric recipe sync payload for " + player.getName().getString()
                     + " because the client did not register " + FABRIC_RECIPE_SYNC_ID);
@@ -251,7 +265,7 @@ public final class RecipeSyncFeature {
             return new OpaquePayload(FABRIC_RECIPE_SYNC, encodeFabricRecipeSyncPayload(server, entries));
         }
 
-        Class<?> entryType = Class.forName(INTERNAL_RECIPE_SYNC_PAYLOAD + "$Entry");
+        Class<?> entryType = Class.forName(payloadType.getName() + "$Entry");
         List<Object> payloadEntries = new ArrayList<>();
         for (Map.Entry<RecipeSerializer<?>, List<RecipeHolder<?>>> entry : entries) {
             payloadEntries.add(entryType.getConstructor(RecipeSerializer.class, List.class)
@@ -289,11 +303,14 @@ public final class RecipeSyncFeature {
     }
 
     private static Class<?> internalFabricRecipeSyncPayloadType() {
-        try {
-            return Class.forName(INTERNAL_RECIPE_SYNC_PAYLOAD);
-        } catch (ClassNotFoundException exception) {
-            return null;
+        for (String payloadTypeName : INTERNAL_RECIPE_SYNC_PAYLOADS) {
+            try {
+                return Class.forName(payloadTypeName);
+            } catch (ClassNotFoundException ignored) {
+                // Try the name used by the next supported Fabric Recipe API release.
+            }
         }
+        return null;
     }
 
     //?} else {

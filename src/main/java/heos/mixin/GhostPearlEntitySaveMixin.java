@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Entity.class)
 public abstract class GhostPearlEntitySaveMixin {
-    @ModifyReturnValue(method = "method_31746", at = @At("RETURN"), remap = false, require = 1)
+    @ModifyReturnValue(method = "shouldBeSaved", at = @At("RETURN"), require = 1)
     private boolean heos$applyPearlPersistencePolicy(boolean vanillaDecision) {
         if (vanillaDecision && (Object) this instanceof ThrownEnderpearl pearl) {
             return GhostPearlFix.shouldSaveToChunk(pearl);
