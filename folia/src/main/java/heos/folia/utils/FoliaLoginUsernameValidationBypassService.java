@@ -119,7 +119,11 @@ public final class FoliaLoginUsernameValidationBypassService implements AutoClos
                     if (username != null && rejectHeosLogin(context.channel(), username)) {
                         return;
                     }
-                    if (username != null && shouldAcceptOfflineLogin(username)) {
+                    LoginRoute route = username == null ? LoginRoute.CONTINUE_VANILLA : resolveLoginRoute(context.channel(), username);
+                    if (route == LoginRoute.REJECT) {
+                        return;
+                    }
+                    if (route == LoginRoute.ACCEPT_OFFLINE) {
                         if (acceptOfflineLogin(context.channel(), username)) {
                             return;
                         }
@@ -213,16 +217,33 @@ public final class FoliaLoginUsernameValidationBypassService implements AutoClos
         return "";
     }
 
-    private boolean shouldAcceptOfflineLogin(String username) {
+    private LoginRoute resolveLoginRoute(Channel channel, String username) {
         if (!plugin.getConfig().getBoolean("allowOfflinePlayers", false)) {
-            return false;
+            return LoginRoute.CONTINUE_VANILLA;
         }
-        if (FoliaMojangApi.isValidMojangUsername(username)) {
-            return FoliaMojangApi.lookupAccount(username).type == FoliaMojangApi.LookupResultType.NOT_FOUND;
+        if (!FoliaMojangApi.isValidMojangUsername(username)) {
+            return LoginRoute.ACCEPT_OFFLINE;
         }
-        boolean allowMoreCharacters = plugin.getConfig().getBoolean("allowMoreOfflineUsernameCharacters", false);
-        boolean allowUnicodeCharacters = plugin.getConfig().getBoolean("allowUnicodeOfflineUsernameCharacters", false);
-        return FoliaMojangApi.isAllowedOfflineUsername(username, allowMoreCharacters, allowUnicodeCharacters);
+
+        FoliaMojangApi.LookupResult lookup = FoliaMojangApi.lookupAccount(username);
+        if (lookup.type == FoliaMojangApi.LookupResultType.FOUND) {
+            plugin.getLogger().info("Mojang account found for " + username + ", deferring to vanilla authentication");
+            return LoginRoute.CONTINUE_VANILLA;
+        }
+        if (lookup.type == FoliaMojangApi.LookupResultType.NOT_FOUND) {
+            plugin.getLogger().info("No Mojang account found for " + username + ", accepting offline login");
+            return LoginRoute.ACCEPT_OFFLINE;
+        }
+
+        plugin.getLogger().warning("Could not determine whether " + username + " is a Mojang account; rejecting login");
+        disconnectLogin(channel, FoliaMessages.authServiceUnavailable());
+        return LoginRoute.REJECT;
+    }
+
+    private enum LoginRoute {
+        CONTINUE_VANILLA,
+        ACCEPT_OFFLINE,
+        REJECT
     }
 
     private boolean acceptOfflineLogin(Channel channel, String username) {

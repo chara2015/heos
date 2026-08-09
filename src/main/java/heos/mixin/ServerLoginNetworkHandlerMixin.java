@@ -103,9 +103,7 @@ public abstract class ServerLoginNetworkHandlerMixin {
             return;
         }
 
-        if (heos$shouldContinueVanillaPremiumFlow(username)) {
-            heos$pendingPremiumVerification = true;
-        } else {
+        if (heos$routeMojangFormatName(username)) {
             ci.cancel();
         }
     }
@@ -259,11 +257,27 @@ public abstract class ServerLoginNetworkHandlerMixin {
     }
 
     @Unique
-    private boolean heos$shouldContinueVanillaPremiumFlow(String username) {
-        // A Mojang-format name must always pass vanilla online authentication.  Using
-        // the profile lookup here could classify a genuine account as offline when
-        // the API is stale, unavailable, or does not yet reflect a name change.
-        HeosLogger.info("Player " + username + " uses a Mojang-format name, deferring to vanilla authentication");
+    private boolean heos$routeMojangFormatName(String username) {
+        if (!Heos.getConfig().allowOfflinePlayers) {
+            HeosLogger.info("Offline players are disabled; " + username + " must pass vanilla authentication");
+            heos$pendingPremiumVerification = true;
+            return false;
+        }
+
+        MojangApi.LookupResult lookup = MojangApi.lookupAccount(username);
+        if (lookup.type == MojangApi.LookupResultType.FOUND) {
+            HeosLogger.info("Mojang account found for " + username + ", deferring to vanilla authentication");
+            heos$pendingPremiumVerification = true;
+            return false;
+        }
+        if (lookup.type == MojangApi.LookupResultType.NOT_FOUND) {
+            HeosLogger.info("No Mojang account found for " + username + ", accepting offline login");
+            heos$acceptOfflineLogin(username);
+            return true;
+        }
+
+        HeosLogger.warn("Could not determine whether " + username + " is a Mojang account; rejecting login");
+        heos$disconnectWithoutVanillaLogs(Component.literal(Messages.authServiceUnavailable()), Component.literal(Messages.offlineNameLogOnly()));
         return true;
     }
 
