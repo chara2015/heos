@@ -224,6 +224,10 @@ public final class FoliaLoginUsernameValidationBypassService implements AutoClos
         if (!FoliaMojangApi.isValidMojangUsername(username)) {
             return LoginRoute.ACCEPT_OFFLINE;
         }
+        if (plugin.getConfig().getBoolean("allowMoreOfflineUsernameCharacters", false)) {
+            // With extra characters enabled, offline names must contain one.
+            return LoginRoute.CONTINUE_VANILLA;
+        }
 
         FoliaMojangApi.LookupResult lookup = FoliaMojangApi.lookupAccount(username);
         if (lookup.type == FoliaMojangApi.LookupResultType.FOUND) {

@@ -258,6 +258,13 @@ public abstract class ServerLoginNetworkHandlerMixin {
 
     @Unique
     private boolean heos$routeMojangFormatName(String username) {
+        // When extra offline-name characters are enabled, an offline name must
+        // contain one. Mojang-format names therefore always use online auth.
+        if (Heos.getConfig().allowMoreOfflineUsernameCharacters) {
+            heos$pendingPremiumVerification = true;
+            return false;
+        }
+
         if (!Heos.getConfig().allowOfflinePlayers) {
             HeosLogger.info("Offline players are disabled; " + username + " must pass vanilla authentication");
             heos$pendingPremiumVerification = true;
