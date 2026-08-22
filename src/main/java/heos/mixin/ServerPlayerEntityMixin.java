@@ -75,6 +75,13 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     @Unique
     private boolean heos$inventoryHidden = false;
 
+    /**
+     * Wait before restoring a hidden inventory so a translated client cannot
+     * apply an older empty-content packet after the real contents.
+     */
+    @Unique
+    private int heos$inventoryRestoreDelayTicks = 0;
+
     @Override
     public void heos$setAuthenticated(boolean authenticated) {
         this.heos$authenticated = authenticated;
@@ -87,7 +94,11 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
         RuleAgreementService.onAuthenticationComplete(player);
         ServerLevel world = heos$getServerWorld(player);
         heos$clearNearbyMobTargets(player, world);
-        heos$syncProtectedInventory(player);
+        if (heos$inventoryHidden) {
+            // Via-translated clients need one additional tick to finish
+            // processing the last synthetic empty-inventory packet.
+            heos$inventoryRestoreDelayTicks = heos$isSameProtocol() ? 1 : 2;
+        }
         if (!heos$isSameProtocol()) {
             HeosLogger.debug("Deferred client refresh for translated player " + player.getName().getString());
             return;
@@ -302,10 +313,29 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
     @Unique
     private void heos$syncProtectedInventory(ServerPlayer player) {
         if (!AuthPlayers.isRealPlayerWaitingForAuth(player)) {
-            if (heos$inventoryHidden) {
-                player.inventoryMenu.broadcastFullState();
-                heos$inventoryHidden = false;
+            if (!heos$inventoryHidden) {
+                return;
             }
+
+            if (heos$inventoryRestoreDelayTicks > 0) {
+                heos$inventoryRestoreDelayTicks--;
+                return;
+            }
+
+            // Restore both the player inventory and an already-open container.
+            // The latter matters when the client changed screens while the
+            // synthetic empty inventory packet was in flight.
+            player.inventoryMenu.broadcastFullState();
+            if (player.containerMenu != player.inventoryMenu) {
+                player.containerMenu.broadcastFullState();
+            }
+            heos$inventoryHidden = false;
+            return;
+        }
+
+        // Keep only one synthetic packet in flight. Re-sending it every tick
+        // can arrive after the authentication refresh on Via-translated clients.
+        if (heos$inventoryHidden) {
             return;
         }
 
@@ -320,6 +350,7 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
                 ItemStack.EMPTY
         ));
         heos$inventoryHidden = true;
+        heos$inventoryRestoreDelayTicks = heos$isSameProtocol() ? 1 : 2;
     }
 
     @Inject(method = "restoreFrom(Lnet/minecraft/server/level/ServerPlayer;Z)V", at = @At("RETURN"))
