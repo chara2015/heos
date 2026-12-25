@@ -14,7 +14,11 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
+//? if >= 26.3 {
+/*import net.minecraft.network.protocol.game.ServerboundPunchPacket;
+*///?} else {
 import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+//?}
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -154,6 +158,23 @@ public abstract class ServerPlayNetworkHandlerMixin {
         }
     }
 
+    //? if >= 26.3 {
+    /*@Inject(
+            method = "handlePunch(Lnet/minecraft/network/protocol/game/ServerboundPunchPacket;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
+                    shift = At.Shift.AFTER
+            ),
+            cancellable = true
+    )
+    private void onHandSwing(ServerboundPunchPacket packet, CallbackInfo ci) {
+        InteractionResult result = AuthEventHandler.onUseItem(this.player);
+        if (result == InteractionResult.FAIL) {
+            ci.cancel();
+        }
+    }
+    *///?} else {
     @Inject(
             method = "handleAnimate(Lnet/minecraft/network/protocol/game/ServerboundSwingPacket;)V",
             at = @At(
@@ -169,6 +190,7 @@ public abstract class ServerPlayNetworkHandlerMixin {
             ci.cancel();
         }
     }
+    //?}
 
     @Inject(
             method = "handleSetCreativeModeSlot(Lnet/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket;)V",

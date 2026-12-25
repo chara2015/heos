@@ -34,13 +34,15 @@ val supportedFoliaVersions = mapOf(
     "26.1" to "26.1",
     "26.1.1" to "26.1.1",
     "26.1.2" to "26.1.2",
-    "26.2" to "26.2"
+    "26.2" to "26.2",
+    "26.3" to "26.3"
 )
 val foliaApiVersions = mapOf(
     "26.1" to "26.1.2.build.8-stable",
     "26.1.1" to "26.1.2.build.8-stable",
     "26.1.2" to "26.1.2.build.8-stable",
-    "26.2" to "26.1.2.build.8-stable"
+    "26.2" to "26.1.2.build.8-stable",
+    "26.3" to "26.3.build.29-stable"
 )
 
 subprojects {

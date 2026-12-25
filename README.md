@@ -4,7 +4,7 @@ HEOS 是为 HE 服务器维护的一组 Minecraft 服务端功能集合。它同
 
 ## 支持范围
 
-- Minecraft：`1.20` 到 `26.2`
+- Minecraft：各平台构建目标覆盖 `1.20` 到 `26.3`，请选择对应版本的 jar
 - 加载器：Fabric、Folia
 
 ## 功能
@@ -91,7 +91,7 @@ folia/src/main/resources/config.yml
 
 ## 构建
 
-需要 JDK 21；构建 `26.x` 目标时需要 JDK 25。
+构建旧版目标需要 JDK 21；构建 `26.x` 目标需要 JDK 25。完整构建需安装两者。Fabric 26.3 需要 Fabric Loader 0.19.5 或更新版本以及面向 Minecraft 26.3 的 Fabric API。
 
 构建全部版本：
 
@@ -108,13 +108,13 @@ folia/src/main/resources/config.yml
 构建指定 Fabric 版本：
 
 ```powershell
-.\gradlew.bat :1.21.11:build
+.\gradlew.bat :26.3:build
 ```
 
 构建指定 Folia 版本：
 
 ```powershell
-.\gradlew.bat :folia:1.21.11:shadowJar
+.\gradlew.bat :folia:26.3:shadowJar
 ```
 
 完整构建会将全部发布用 jar 收集到：

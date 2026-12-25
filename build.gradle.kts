@@ -5,7 +5,7 @@ plugins {
     id("java-library")
     kotlin("jvm") version "2.2.0"
     id("fabric-loom") version "1.14-SNAPSHOT" apply false
-    id("net.fabricmc.fabric-loom") version "1.17-SNAPSHOT" apply false
+    id("net.fabricmc.fabric-loom") version "1.17.21" apply false
     id("com.google.devtools.ksp") version "2.2.0-2.0.2"
     id("dev.kikugie.stonecutter")
     id("me.modmuss50.mod-publish-plugin") version "0.8.4"
@@ -226,7 +226,8 @@ tasks.processResources {
                 "mod_homepage" to modHomepage,
                 "mod_sources" to modSources,
                 "mod_issues" to modIssues,
-                "supported_minecraft_version" to versionedProperty("supported_minecraft_version")
+                "supported_minecraft_version" to versionedProperty("supported_minecraft_version"),
+                "minimum_loader_version" to versionedProperty("minimum_loader_version")
             )
         )
         filter {

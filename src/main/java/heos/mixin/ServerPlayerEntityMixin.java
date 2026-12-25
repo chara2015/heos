@@ -22,6 +22,9 @@ import net.minecraft.server.level.ClientInformation;
 *///?}
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+//? if >= 26.3 {
+/*import net.minecraft.tags.BlockTags;
+*///?}
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -286,7 +289,12 @@ public abstract class ServerPlayerEntityMixin implements PlayerAuth {
             BlockPos pos = player.blockPosition();
             if (world.getBlockState(pos).getBlock().equals(Blocks.NETHER_PORTAL)
                     || world.getBlockState(pos.above()).getBlock().equals(Blocks.NETHER_PORTAL)) {
+                //? if >= 26.3 {
+                /*player.randomTeleport(pos.getX() + 0.5, player.getY(), pos.getZ() + 0.5, false,
+                        BlockTags.ENTITIES_CAN_TELEPORT_TO);
+                *///?} else {
                 player.randomTeleport(pos.getX() + 0.5, player.getY(), pos.getZ() + 0.5, false);
+                //?}
 
                 ClientboundBlockUpdatePacket feetPacket = new ClientboundBlockUpdatePacket(pos, Blocks.AIR.defaultBlockState());
                 player.connection.send(feetPacket);

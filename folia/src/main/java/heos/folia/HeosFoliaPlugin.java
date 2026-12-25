@@ -101,7 +101,7 @@ public final class HeosFoliaPlugin extends JavaPlugin {
     }
 
     private String minecraftVersion() {
-        return getServer().getBukkitVersion().split("-", 2)[0];
+        return getServer().getMinecraftVersion();
     }
 
 }
