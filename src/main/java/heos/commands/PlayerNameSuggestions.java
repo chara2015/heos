@@ -6,7 +6,12 @@ import heos.Heos;
 import heos.storage.BanData;
 import heos.storage.PlayerData;
 import net.minecraft.commands.CommandSourceStack;
+//? if >= 26.4 {
+/*import net.minecraft.commands.suggestions.SuggestionContext;
+import java.util.List;
+*///?} else {
 import net.minecraft.commands.SharedSuggestionProvider;
+//?}
 
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -18,7 +23,11 @@ final class PlayerNameSuggestions {
     }
 
     static CompletableFuture<Suggestions> knownPlayers(CommandSourceStack source, SuggestionsBuilder builder) {
+        //? if >= 26.4 {
+        /*Set<String> names = new LinkedHashSet<>(List.of(source.getServer().getPlayerList().getPlayerNamesArray()));
+        *///?} else {
         Set<String> names = new LinkedHashSet<>(source.getOnlinePlayerNames());
+        //?}
         names.addAll(PlayerData.usernames());
         return suggest(names, builder);
     }
@@ -37,6 +46,10 @@ final class PlayerNameSuggestions {
     }
 
     private static CompletableFuture<Suggestions> suggest(Collection<String> values, SuggestionsBuilder builder) {
+        //? if >= 26.4 {
+        /*return SuggestionContext.suggest(values.stream().sorted(String.CASE_INSENSITIVE_ORDER), builder);
+        *///?} else {
         return SharedSuggestionProvider.suggest(values.stream().sorted(String.CASE_INSENSITIVE_ORDER), builder);
+        //?}
     }
 }

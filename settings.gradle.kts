@@ -14,14 +14,18 @@ plugins {
     id("dev.kikugie.stonecutter") version "0.7.10"
 }
 
+val fabricVersions = listOf(
+    "1.20", "1.20.5", "1.21", "1.21.1", "1.21.2", "1.21.5", "1.21.6", "1.21.11",
+    "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"
+)
+
 stonecutter {
     create(rootProject) {
-        versions("1.20", "1.20.5", "1.21", "1.21.1", "1.21.2", "1.21.5", "1.21.6", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3")
+        versions(*fabricVersions.toTypedArray())
         vcsVersion = "1.21.11"
     }
 }
 
-val fabricVersions = listOf("1.20", "1.20.5", "1.21", "1.21.1", "1.21.2", "1.21.5", "1.21.6", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3")
 val versionPlaceholder = "[VERSION" + "ED]"
 gradle.beforeProject {
     if (name in fabricVersions) {

@@ -36,11 +36,15 @@ import java.util.Locale;
 @Mixin(ServerLoginPacketListenerImpl.class)
 public abstract class ServerLoginNetworkHandlerMixin {
 
+    //? if >= 26.4 {
+    /*@Invoker("startOfflineClientVerification")
+    abstract void heos$startOfflineClientVerification(GameProfile profile);
+    *///?} else if >= 1.20.5 {
     @Shadow
-    //? if >= 1.20.5 {
     public GameProfile authenticatedProfile;
     //?} else {
-    /*public GameProfile gameProfile;
+    /*@Shadow
+    public GameProfile gameProfile;
     *///?}
 
     @Shadow
@@ -57,7 +61,7 @@ public abstract class ServerLoginNetworkHandlerMixin {
     @Shadow
     public abstract void disconnect(Component reason);
 
-    //? if >= 1.20.5 {
+    //? if >= 1.20.5 && < 26.4 {
     @Invoker("finishLoginAndWaitForClient")
     abstract void heos$finishLoginAndWaitForClient(GameProfile profile);
     //?}
@@ -291,7 +295,9 @@ public abstract class ServerLoginNetworkHandlerMixin {
     @Unique
     private void heos$acceptOfflineLogin(String username) {
         GameProfile offlineProfile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(username), username);
-        //? if >= 1.20.5 {
+        //? if >= 26.4 {
+        /*heos$startOfflineClientVerification(offlineProfile);
+        *///?} else if >= 1.20.5 {
         this.authenticatedProfile = offlineProfile;
         heos$finishLoginAndWaitForClient(offlineProfile);
         //?} else {
